@@ -128,6 +128,18 @@ peer 无需追加：`^0.2.2-rc.3` 与 rc.5 属同一 tuple（0.2.2），预发�
 
 真机验收（DSH `0.2.2-rc.3`）：`/status` 200 / `ready` / `mountCount=2` / `mountSkip=null`；`POST /settings/describe` 200；14 个工具；技能 **36/36** 逐个可加载；`sum(1:10)=55`；Simulink 一阶惯性终值 `0.9932620528921874`（`1−e⁻⁵`，误差 `1.09e-10`）。
 
+### 2026-12-04 安装目录恢复后的检查器加固（2026-12-06）
+
+当天的 profile「云端恢复」把 `~/.dsh/dsh-runtimes/dsh-primary-runtime/` 变成了只剩 `dependencies/`（`runtime.json` 丢失，profile `package.json` 也没有 version），检查器原本直接 `exit 1` 中止。
+
+加固后的行为：
+
+1. 版本读取按回退链尝试：`runtime.json` 的 `desktopVersion` → runtime 目录树内 `@deepseek-ai/dsh` 的 `package.json` → `profiles/desktop/node_modules/@deepseek-ai/dsh`。
+2. 仍然读不到时**不再中止**：指纹比对与 peer 覆盖面才是这个检查的核心，会照常跑完并 `exit 0`，输出里明确写「已安装 未知（runtime.json 缺失，仅按契约指纹判断）」；`--json` 的 `installed` 为 `null`、`newer` 为 `null`。
+3. `exit 1` 只保留给真正的失败（feed 不可达、基线缺失）。
+
+真机核对（同一台机器、恢复后布局）：修复前 `exit 1`；修复后 `exit 0`，8 个入口全部相同。插件运行侧未受影响：`/status` 200 / `ready` / `mountCount=2`、14 个工具、技能 36/36、`sum(1:10)=55`、Simulink 一阶惯性 `0.9932620528921874`（误差 `1.09e-10`）。
+
 ## 6. 真机验收清单（升级 DSH 后）
 
 - [ ] 启动日志无 `failed to import` / `failed to activate`

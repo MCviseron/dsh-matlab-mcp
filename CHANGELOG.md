@@ -7,6 +7,20 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.9] - 2026-12-06
+
+### 修复
+
+- **检查器在安装目录被恢复后直接中止（`exit 1`）**：`~/.dsh/dsh-runtimes/*/runtime.json` 在 2026-12-04 的 profile 云端恢复中丢失（目录里只剩 `dependencies/`），`scripts/check-dsh-version.mjs` 读不到 `desktopVersion` 就 `fail()` 退出，周检整条链路断在第一步。现在版本读取有回退链（`runtime.json` → runtime 树内的 `@deepseek-ai/dsh` 清单 → profile 的 `node_modules/@deepseek-ai/dsh`），并且**读不到也不再中止**：指纹比对与 peer 覆盖照常完成、`exit 0`，输出明确标注「已安装 未知（runtime.json 缺失，仅按契约指纹判断）」，`--json` 里 `installed`/`newer` 为 `null`；`exit 1` 只留给 feed 不可达或基线缺失。
+
+### 验收（安装目录恢复后 / DSH 0.2.2.0 壳）
+
+- 插件运行侧未受影响：`/status` 200、`ready: true`、`mountError: null`、`mountCount: 2`、`mountSkip: null`；`POST /settings/describe` 200。
+- 14 个 `mcp__matlab__*` 工具；技能 **36/36** 逐个可加载。
+- `sum(1:10) = 55`；MATLAB `2025b`、Simulink `25.2 (R2025b)`。
+- 一阶惯性（`1/(s+1)`、Step Time=0、StopTime 5、ode45）终值 `0.9932620528921874`，与 `1−e⁻⁵` 误差 `1.09e-10`。
+- 契约：8 个入口与基线 `0.2.2-rc.5` 逐字节相同（检查器修复后 `exit 0`）。
+
 ## [0.9.8] - 2026-11-22
 
 ### 变更
@@ -305,7 +319,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - 本仓库不携带任何 MathWorks 制品；二进制、`.mltbx` 与技能文本均在安装时从 MathWorks 官方 GitHub 下载且不修改。
 - **profile 联接**：DSH 通过 profile 的 `node_modules` 解析插件包。pnpm 对 `link:D:/...`（与 profile 不同盘符）会生成无效联接，导致重启后所有本地插件都不加载。请使用 `link:C:/Users/<user>/.dsh/<name>-plugin` 形态（该路径做 `mklink /J` 指向仓库），或在 `pnpm install` 后用 `mklink /J` 修复 `node_modules/<name>`。
 
-[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.8...HEAD
+[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.9...HEAD
+[0.9.9]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.7...v0.9.8
 [0.9.7]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.6...v0.9.7
 [0.9.6]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.5...v0.9.6

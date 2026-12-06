@@ -97,17 +97,38 @@ function satisfiesCaret(range, version) {
 }
 
 async function installedVersion() {
+  const { readdir } = await import('node:fs/promises')
   const runtimes = join(homedir(), '.dsh', 'dsh-runtimes')
   let best
+  const consider = (value) => {
+    if (typeof value !== 'string' || !/^\d+\.\d+\.\d+/.test(value)) return
+    if (best === undefined || compare(value, best) > 0) best = value
+  }
   let entries = []
-  try { entries = await (await import('node:fs/promises')).readdir(runtimes, { withFileTypes: true }) } catch { return undefined }
+  try { entries = await readdir(runtimes, { withFileTypes: true }) } catch { entries = [] }
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
-    try {
-      const meta = JSON.parse(await readFile(join(runtimes, entry.name, 'runtime.json'), 'utf8'))
-      if (typeof meta.desktopVersion !== 'string') continue
-      if (best === undefined || compare(meta.desktopVersion, best) > 0) best = meta.desktopVersion
-    } catch { /* next */ }
+    try { consider(JSON.parse(await readFile(join(runtimes, entry.name, 'runtime.json'), 'utf8')).desktopVersion) } catch { /* next */ }
+  }
+  // A recovered/migrated install can leave only `dependencies/` behind instead of
+  // runtime.json (observed 2026-12-04), so fall back to the manifests it ships.
+  if (best === undefined) {
+    const probe = async (dir, depth) => {
+      if (best !== undefined || depth > 4) return
+      let items = []
+      try { items = await readdir(dir, { withFileTypes: true }) } catch { return }
+      for (const item of items) {
+        const child = join(dir, item.name)
+        if (item.isDirectory()) { await probe(child, depth + 1); continue }
+        if (item.name !== 'package.json') continue
+        try {
+          const meta = JSON.parse(await readFile(child, 'utf8'))
+          if (meta.name === '@deepseek-ai/dsh') consider(meta.version)
+        } catch { /* next */ }
+      }
+    }
+    for (const entry of entries) if (entry.isDirectory()) await probe(join(runtimes, entry.name), 0)
+    if (best === undefined) await probe(join(homedir(), '.dsh', 'profiles', 'desktop', 'node_modules', '@deepseek-ai', 'dsh'), 0)
   }
   return best
 }
@@ -167,8 +188,10 @@ async function extracted(pkg, version) {
 const sha256 = (buffer) => createHash('sha256').update(buffer).digest('hex')
 
 async function main() {
+  // The fingerprints are what this check is about, and they do not need the
+  // installed version, so an unreadable install must not abort the whole run.
   const installed = await installedVersion()
-  if (installed === undefined) fail('找不到已安装的 DSH 版本（~/.dsh/dsh-runtimes/*/runtime.json 里没有 desktopVersion）')
+  const installedKnown = installed !== undefined
   const feed = await feedInfo()
 
   let baseline
@@ -195,16 +218,16 @@ async function main() {
   }
 
   const changed = contract.filter((c) => c.same === false || c.error !== undefined)
-  const newer = compare(feed.version, installed) > 0
+  const newer = installedKnown ? compare(feed.version, installed) > 0 : undefined
   const uncovered = clientPeers.filter(([, range]) => !satisfiesCaret(range, feed.version)).map(([name]) => name)
 
   const result = {
     ok: true,
-    installed,
+    installed: installedKnown ? installed : null,
     latest: feed.version,
     channel: feed.channel,
     feed: feed.url,
-    newer,
+    newer: newer ?? null,
     baselineVerifiedOn: baseline.verifiedOn,
     verifiedAt: baseline.verifiedAt,
     contract: contract.map(({ package: p, file, same, latest, error }) => ({ package: p, file, same, latest: latest?.slice(0, 16), error })),
@@ -213,15 +236,15 @@ async function main() {
     peerRangesMissing: uncovered,
     // review-required: we must look at the code; widen-ranges: only our declared
     // ranges are behind; compatible: a newer DSH exists but we already declare it.
-    verdict: changed.length > 0 ? 'review-required' : newer && !(uncovered.length === 0) ? 'widen-ranges' : 'compatible',
+    verdict: changed.length > 0 ? 'review-required' : newer === true && uncovered.length > 0 ? 'widen-ranges' : 'compatible',
   }
 
   if (asJson) {
     console.log(JSON.stringify(result, undefined, 2))
   } else {
     log('DSH 更新与兼容性检查')
-    log(`  已安装     ${installed}`)
-    log(`  最新(${feed.channel})  ${feed.version}${newer ? '   ← 有更新' : '   （已是最新）'}`)
+    log(`  已安装     ${installedKnown ? installed : '未知（runtime.json 缺失，仅按契约指纹判断）'}`)
+    log(`  最新(${feed.channel})  ${feed.version}${newer === true ? '   ← 有更新' : newer === false ? '   （已是最新）' : ''}`)
     log(`  基线       ${baseline.verifiedOn}（${baseline.verifiedAt} 验证）`)
     log('  契约文件（本插件真正调用的宿主入口，逐字节比对）:')
     for (const c of contract) {
@@ -231,9 +254,11 @@ async function main() {
     log(`  peer 范围覆盖最新版本: ${uncovered.length === 0 ? '✅ 是' : '✗ 缺 ' + uncovered.join(', ')}`)
     log('')
     if (result.verdict === 'compatible') {
-      log(newer
-        ? '→ 结论：DSH 有新版 ' + feed.version + '，契约文件未变、peer 范围已覆盖 → 插件无需改动；升级 DSH 后按 docs/dsh-compat.md 第 6 节验收即可。'
-        : '→ 结论：已是最新，且契约未变；无需任何操作。')
+      log(newer === false
+        ? '→ 结论：已是最新，且契约未变；无需任何操作。'
+        : newer === true
+          ? '→ 结论：DSH 有新版 ' + feed.version + '，契约文件未变、peer 范围已覆盖 → 插件无需改动；升级 DSH 后按 docs/dsh-compat.md 第 6 节验收即可。'
+          : '→ 结论：契约文件未变、peer 范围覆盖 ' + feed.version + '；但已安装版本读不到 → 插件无需改动，重装/升级 DSH 可恢复版本元数据。')
     }
     if (result.verdict === 'widen-ranges') log('→ 结论：DSH 有新版 ' + feed.version + '，契约文件未变但 peer 范围未覆盖 → 放宽 peerDependencies + 重新构建 + 发版。')
     if (result.verdict === 'review-required') log('→ 结论：契约文件发生变化 → 必须人工评估（对照 docs/dsh-compat.md 第 5 节）。')

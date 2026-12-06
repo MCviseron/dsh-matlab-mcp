@@ -140,6 +140,19 @@ peer 无需追加：`^0.2.2-rc.3` 与 rc.5 属同一 tuple（0.2.2），预发�
 
 真机核对（同一台机器、恢复后布局）：修复前 `exit 1`；修复后 `exit 0`，8 个入口全部相同。插件运行侧未受影响：`/status` 200 / `ready` / `mountCount=2`、14 个工具、技能 36/36、`sum(1:10)=55`、Simulink 一阶惯性 `0.9932620528921874`（误差 `1.09e-10`）。
 
+### 0.2.2 安装布局：版本元数据搬家（2026-12-06）
+
+0.2.2 起，桌面端把运行时元数据写在**应用资源内**：`<app>/resources/runtime/<channel>/runtime.json`（`desktopVersion` 就在这里），`~/.dsh/dsh-runtimes/<channel>/runtime.json` 不再出现——升级到 0.2.2-rc.5 后实测该目录只剩 `dependencies/`。
+
+检查器因此加了两件事：
+
+1. 版本读取再补一层：`<app>/resources/runtime/*/runtime.json`；
+2. 自动定位应用目录：`--app-dir` → 运行中 node 的 `../../`（脚本由 `<app>/resources/runtime/bin/node` 执行）→ 常见安装路径。
+
+现在同机输出为 `已安装 0.2.2-rc.5 / 最新(nightly) 0.2.2-rc.5（已是最新）/ 基线 0.2.2-rc.5`，8 入口全相同，`exit 0`。
+
+真机复验（DSH 0.2.2-rc.5）：`/status` 200 / `ready` / `mountCount=2` / `mountSkip=null`；`POST /settings/describe` 200；14 个工具；技能 36/36；`sum(1:10)=55`；Simulink 一阶惯性 `0.9932620528921874`（`1−e⁻⁵`，误差 `1.09e-10`）。
+
 ## 6. 真机验收清单（升级 DSH 后）
 
 - [ ] 启动日志无 `failed to import` / `failed to activate`

@@ -96,6 +96,20 @@ function satisfiesCaret(range, version) {
   return false
 }
 
+/**
+ * Directories that may hold the desktop install. The runtimes are themselves
+ * shipped under `<app>/resources/runtime/<channel>/runtime.json` since 0.2.2,
+ * and this script is executed by <app>/resources/runtime/bin/node, so the app
+ * root can be derived from the running executable when --app-dir is absent.
+ */
+function candidateAppDirs() {
+  const dirs = []
+  if (appDir !== '') dirs.push(appDir)
+  dirs.push(resolve(dirname(process.execPath), '..', '..'))
+  dirs.push('D:/DeepSeek Harness', 'C:/Program Files/DeepSeek Harness', join(homedir(), 'AppData', 'Local', 'Programs', 'DeepSeek Harness'))
+  return dirs
+}
+
 async function installedVersion() {
   const { readdir } = await import('node:fs/promises')
   const runtimes = join(homedir(), '.dsh', 'dsh-runtimes')
@@ -112,6 +126,19 @@ async function installedVersion() {
   }
   // A recovered/migrated install can leave only `dependencies/` behind instead of
   // runtime.json (observed 2026-12-04), so fall back to the manifests it ships.
+  // 0.2.2 ships the metadata with the install instead of ~/.dsh/dsh-runtimes.
+  if (best === undefined) {
+    const { readdir: readdirApp } = await import('node:fs/promises')
+    for (const dir of candidateAppDirs()) {
+      let channels = []
+      try { channels = await readdirApp(join(dir, 'resources', 'runtime'), { withFileTypes: true }) } catch { continue }
+      for (const channel of channels) {
+        if (!channel.isDirectory()) continue
+        try { consider(JSON.parse(await readFile(join(dir, 'resources', 'runtime', channel.name, 'runtime.json'), 'utf8')).desktopVersion) } catch { /* next */ }
+      }
+      if (best !== undefined) break
+    }
+  }
   if (best === undefined) {
     const probe = async (dir, depth) => {
       if (best !== undefined || depth > 4) return

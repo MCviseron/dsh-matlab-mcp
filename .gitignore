@@ -4,3 +4,5 @@ node_modules/
 *.tgz
 .DS_Store
 Thumbs.db
+# literal %SystemDrive% never expands in bash; guard against a stray recreate
+%SystemDrive%/

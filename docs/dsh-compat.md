@@ -153,6 +153,22 @@ peer 无需追加：`^0.2.2-rc.3` 与 rc.5 属同一 tuple（0.2.2），预发�
 
 真机复验（DSH 0.2.2-rc.5）：`/status` 200 / `ready` / `mountCount=2` / `mountSkip=null`；`POST /settings/describe` 200；14 个工具；技能 36/36；`sum(1:10)=55`；Simulink 一阶惯性 `0.9932620528921874`（`1−e⁻⁵`，误差 `1.09e-10`）。
 
+### 0.2.2-rc.5 → 0.3.0-rc.1（2026-12-13 复核，跨小版本）
+
+8 个入口里 7 个变化（仅 `dsh-client-ui-settings/lib/client.js` 逐字节相同）。逐条复核结论：**全部无需改功能代码**。
+
+| 入口 | 变化 | 判断依据 |
+|---|---|---|
+| `dsh-mcp-client` | `59920 → 118497 B`（+1571/−188，106 hunk）：新增 OAuth（`oauth`/`issuer`/`clientId`/`scope`/`credentialKey`…）、`toolLoading`、`requestTimeoutMs`/`authorizationTimeoutMs` 等**可选**配置与 HTTP 传输 | 我们传的 `serverName/command/args/cwd/env/toolCallTimeoutMs` 六个字段全部原样保留（逐一在源码确认）；无删除、无必填化 |
+| `dsh-client-ui-slots` | **包根 `lib/index.js` 缩为 787 B 的 host 空 `apply`**，真实 API 移到 `./client` 子路径（`lib/client.js`，13 KB，`inject`×6/`register`×4） | 我们本来就从 `@deepseek-ai/dsh-client-ui-slots/client` 导入，不受影响；**基线条目已改指 `lib/client.js`**（此前指包根属于选点错误，本轮修正） |
+| `dsh-client-store` | +52/−6：内联 `shallowEqual`（支持跨 iframe Map/Set），去掉 zustand/shallow 依赖；空 catch 具名化 | `createSnapshotStore` 签名与语义不变；我们只用整体 `set()` |
+| `dsh-skill` | +56/−42（21 hunk）：provider 注册生命周期整理（AbortController、缓存失效） | `registerProvider(control)` 契约不变：`control.signal/invalidate`、provider `{name,list,get}` 均在 |
+| `dsh-settings` | +5/−3：`ctx.root` → `ctx[Context.root]`；documentPath 注释扩充 | 我们不使用 `ctx.root`（源码 grep 仅 2 处且都是 `status.matlab.root`/`catalog.root` 业务字段）；`configure({auto:false})` 用法不变 |
+| `dsh-client-locale` | 压缩构建微调（±1 行） | `register`×8/`bind`×2/`addLanguage`×2 计数不变 |
+| `dsh-client-ui-renderer` | 压缩构建微调（±2 行） | `renderSlot`×27、`SlotOwnershipError`×12 均在 |
+
+**同时修正了检查器的一个 semver 缺陷**：`satisfiesCaret` 之前只做序比较，会把 `0.3.0-rc.1` 误判为被 `^0.2.2-rc.3` 覆盖。npm 的规则是**预发布版本必须命中同 [major,minor,patch] tuple 的预发布比较器**；已按此修正，4 个 `dsh-client-*` peer 相应追加 `|| ^0.3.0-rc.1`。
+
 ## 6. 真机验收清单（升级 DSH 后）
 
 - [ ] 启动日志无 `failed to import` / `failed to activate`

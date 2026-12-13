@@ -83,12 +83,25 @@ function compare(a, b) {
   return 0
 }
 
-/** `^x.y.z` semantics with pre-releases: >= the given version, < the next minor for 0.x. */
+/**
+ * `^x.y.z` semantics with pre-releases: >= the given version, < the next minor
+ * for 0.x. npm additionally refuses a prerelease version unless a comparator in
+ * the range is a prerelease of the SAME [major,minor,patch] tuple, so
+ * `^0.2.2-rc.3` does not cover `0.3.0-rc.1` even though the ordering is lower.
+ */
 function satisfiesCaret(range, version) {
+  const target = parts(version)
+  if (target === undefined) return false
   for (const part of String(range).split('||').map((piece) => piece.trim())) {
     const m = /^\^?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?/.exec(part)
     if (m === null) continue
     const base = m[0].replace(/^\^/, '')
+    const baseParts = parts(base)
+    if (baseParts === undefined) continue
+    if (target.pre.length > 0) {
+      const sameTuple = baseParts.n.join('.') === target.n.join('.') && baseParts.pre.length > 0
+      if (!sameTuple) continue
+    }
     const major = Number(m[1]), minor = Number(m[2])
     const upper = major === 0 ? major + '.' + (minor + 1) + '.0' : (major + 1) + '.0.0'
     if (compare(version, base) >= 0 && compare(version, upper) < 0) return true

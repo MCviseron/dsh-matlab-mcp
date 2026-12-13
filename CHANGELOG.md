@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.11] - 2026-12-13
+
+### 变更
+
+- **兼容性基线推进到 DSH `0.3.0-rc.1`**（跨小版本，7/8 入口变化）：`dsh-mcp-client` 仅新增 OAuth/`toolLoading` 等可选配置（我们传的 6 个字段原样保留）；`dsh-client-ui-slots` 包根改为 host 空 `apply`、真实 API 移至 `./client`（我们本就从 `/client` 导入）；`dsh-client-store` 内联 shallowEqual；`dsh-skill` provider 生命周期整理但契约不变；`dsh-settings` 改用 `Context.root`（我们不用 `ctx.root`）；locale/renderer 为压缩构建微调。逐条复核**无需改功能代码**。
+- **基线选点修正**：`dsh-client-ui-slots` 的指纹条目由包根 `lib/index.js` 改指真实 API 文件 `lib/client.js`。
+- `peerDependencies` 的 4 个 `@deepseek-ai/dsh-client-*` 追加 `|| ^0.3.0-rc.1`。
+
+### 修复
+
+- **检查器 `satisfiesCaret` 的预发布判定不符合 npm 语义**：此前只做序比较，把 `0.3.0-rc.1` 误判为被 `^0.2.2-rc.3` 覆盖（会漏发 widen-ranges）。npm 规则是预发布版本必须命中**同 tuple** 的预发布比较器；已修正，本轮 4 个 peer 缺口正是靠它暴露的。
+
 ## [0.9.10] - 2026-12-06
 
 ### 修复
@@ -332,7 +344,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - 本仓库不携带任何 MathWorks 制品；二进制、`.mltbx` 与技能文本均在安装时从 MathWorks 官方 GitHub 下载且不修改。
 - **profile 联接**：DSH 通过 profile 的 `node_modules` 解析插件包。pnpm 对 `link:D:/...`（与 profile 不同盘符）会生成无效联接，导致重启后所有本地插件都不加载。请使用 `link:C:/Users/<user>/.dsh/<name>-plugin` 形态（该路径做 `mklink /J` 指向仓库），或在 `pnpm install` 后用 `mklink /J` 修复 `node_modules/<name>`。
 
-[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.10...HEAD
+[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.11...HEAD
+[0.9.11]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.10...v0.9.11
 [0.9.10]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.7...v0.9.8

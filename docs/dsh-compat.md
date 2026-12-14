@@ -169,6 +169,23 @@ peer 无需追加：`^0.2.2-rc.3` 与 rc.5 属同一 tuple（0.2.2），预发�
 
 **同时修正了检查器的一个 semver 缺陷**：`satisfiesCaret` 之前只做序比较，会把 `0.3.0-rc.1` 误判为被 `^0.2.2-rc.3` 覆盖。npm 的规则是**预发布版本必须命中同 [major,minor,patch] tuple 的预发布比较器**；已按此修正，4 个 `dsh-client-*` peer 相应追加 `|| ^0.3.0-rc.1`。
 
+### 0.3.0 上插件不加载的真正原因（2026-12-14 复核）
+
+升级到 0.3.0-rc.1 后连续两次重启仍不兼容，逐层定位到**加载路径**：
+
+1. 第一层：profile 的 `node_modules/dsh-matlab-mcp` 指向 `~/.dsh/matlab-mcp-plugin`（一个 **v0.9.8 的旧副本**），它的 peer 只到 `^0.2.2-rc.3`，0.3.0 直接不加载该条目。
+2. 第二层：把 profile 链接改指仓库能临时生效（`phase=active`、36 技能恢复），但**重启后 DSH 把链接还原回旧路径** —— 因为 DSH 启动时会按 profile 清单重建链接。
+3. 第三层（最终修法）：把 `~/.dsh/matlab-mcp-plugin` **这个目录本身**改成指向仓库的 junction（旧副本改名为 `matlab-mcp-plugin.bak-0.9.8-2026-12-14`）。这样无论 DSH 怎样重建 profile 链接，最终都解析到仓库。
+
+顺带确认的第二个真问题：即使加载到 0.9.11，**内联的 `mcp-client` 仍是 0.1.5**，0.3.0 的连接生命周期（`McpGeneration`、`transport` 判别、OAuth）下不会建连 —— 所以 0.9.13 把开发依赖全部升到 `^0.3.0-rc.1` 并重新打包。
+
+**0.9.13 + junction 之后的重启实测（DSH 0.3.0-rc.1）：**
+
+- `plugin_manager`：`include:matlab-mcp phase=active`
+- `mount-state.json`：`phase: mounted`、`mountCount: 2`、`mountError: null`、`mountSkip: null`
+- 14 个 `mcp__matlab__*` 工具；技能 **36/36**
+- `sum(1:10) = 55`；MathWorks `2025b` / Simulink `25.2`；一阶惯性终值 `0.9932620528921874`（误差 `1.09e-10`）
+
 ## 6. 真机验收清单（升级 DSH 后）
 
 - [ ] 启动日志无 `failed to import` / `failed to activate`

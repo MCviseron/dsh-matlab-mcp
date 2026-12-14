@@ -7,6 +7,17 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.13] - 2026-12-14
+
+### 修复
+
+- **0.3.0 上插件「已激活但不挂载」**：DSH 0.3.0 升级后插件重新出现（`phase=active`、36 个技能恢复），但 `mcp__matlab__*` 一个都没有、MCP server 也不启动。`mount-state.json` 显示 `phase: mounted`、`mountError: null` —— 挂载调用成功，但客户端从不建连。根因：**插件内联的是旧版 `@deepseek-ai/dsh-mcp-client`（0.1.5）**，而 0.3.0 的客户端重写了连接生命周期（`McpGeneration`、传输层 `transport` 判别、OAuth/工具加载等），旧版宿主 API 不再兼容。
+- 修法：把全部 `@deepseek-ai/dsh-*` 开发依赖升到 `^0.3.0-rc.1`（`cordis` → `^4.2.0`、`schemastery` → `^3.20.0`）后重新打包，产物内联新版客户端（含 `McpGeneration`）。`clientConfigFor` 侧的 `transport: 'stdio'` 早已存在，配置无需改动。
+
+### 说明
+
+- 本轮同时确认：0.3.0 起网页路由需要 GUI 令牌，`/status` 直连返回 401 —— 这正是新增 `mount-state.json` 文件诊断的原因，它已定位到「mounted 但未建连」这一步。
+
 ## [0.9.12] - 2026-12-14
 
 ### 修复
@@ -359,7 +370,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - 本仓库不携带任何 MathWorks 制品；二进制、`.mltbx` 与技能文本均在安装时从 MathWorks 官方 GitHub 下载且不修改。
 - **profile 联接**：DSH 通过 profile 的 `node_modules` 解析插件包。pnpm 对 `link:D:/...`（与 profile 不同盘符）会生成无效联接，导致重启后所有本地插件都不加载。请使用 `link:C:/Users/<user>/.dsh/<name>-plugin` 形态（该路径做 `mklink /J` 指向仓库），或在 `pnpm install` 后用 `mklink /J` 修复 `node_modules/<name>`。
 
-[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.12...HEAD
+[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.13...HEAD
+[0.9.13]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.12...v0.9.13
 [0.9.12]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.11...v0.9.12
 [0.9.11]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.10...v0.9.11
 [0.9.10]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.9...v0.9.10

@@ -5,7 +5,8 @@
  * appear as `mcp__matlab__*`), provisions the vendor artifacts on demand, and
  * announces how the agent should behave around MATLAB.
  */
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-system-prompt'
@@ -17,7 +18,7 @@ import { MATLAB_MCP_GUIDANCE, SECTION_ORDER } from './guidance.ts'
 import { makeMatlabMcpRoutes, makeMatlabMcpSettingsRoutes, type MatlabOpenResponse, type SettingsBridge } from './routes.ts'
 import { booleanField, enumField, numberField, stringField, unwrapConfig } from './config-values.ts'
 import { DEFAULT_MIRRORS_VALUE, measureMirrors, orderBySpeed, parseMirrors } from './download.ts'
-import { binaryAssetName, binaryPath, MATLAB_MCP_SERVER_RELEASE_BASE, pickMatlabRoot } from './paths.ts'
+import { binaryAssetName, binaryPath, MATLAB_MCP_SERVER_RELEASE_BASE, matlabCacheRoot, pickMatlabRoot } from './paths.ts'
 import {
   inspectState,
   probeServerVersion,
@@ -282,6 +283,22 @@ export function apply(ctx: Context, config?: MatlabMcpConfig): void {
   let skillControl: SkillProviderControl | undefined
   let skillCount = 0
 
+  /**
+   * Persist the last mount decision next to the plugin cache.
+   *
+   * The Host's HTTP routes need a GUI token, so when the MCP client fails to
+   * mount there is otherwise no way to see WHY without the UI: this file is the
+   * out-of-band record (phase, skip reason, error, launch command).
+   */
+  const mountStatePath = join(matlabCacheRoot(), 'mount-state.json')
+  const writeMountState = (patch: Record<string, unknown>): void => {
+    try {
+      const body = { at: new Date().toISOString(), pid: process.pid, mountCount, mountSkip: mountSkip ?? null, mountError: mountError ?? null, ...patch }
+      mkdirSync(dirname(mountStatePath), { recursive: true })
+      writeFileSync(mountStatePath, JSON.stringify(body, undefined, 2) + '\n', 'utf8')
+    } catch { /* diagnostics must never break the mount */ }
+  }
+
   const remountClient = (): void => {
     // Mounts are serialized and awaited: the MCP client reserves its
     // `serverName` for as long as its fiber lives and rejects a second mount of
@@ -296,12 +313,14 @@ export function apply(ctx: Context, config?: MatlabMcpConfig): void {
       const active = resolved()
       if (!active.enabled) {
         mountSkip = 'disabled-at-mount'
+        writeMountState({ phase: 'skip' })
         return
       }
       const launch = buildLaunch(active)
       if (launch === undefined) {
         mountSkip = 'not-provisioned'
         mountError = 'not-provisioned: ' + binaryPath()
+        writeMountState({ phase: 'skip' })
         return
       }
       // Pre-flight: a binary that exists but cannot run (truncated download, an
@@ -312,12 +331,14 @@ export function apply(ctx: Context, config?: MatlabMcpConfig): void {
       if (preflight.version === undefined) {
         mountSkip = 'binary-unusable'
         mountError = 'binary-unusable: ' + (preflight.error ?? 'unknown')
+        writeMountState({ phase: 'preflight-failed', command: launch.command })
         return
       }
       mountError = undefined
       mountSkip = undefined
       mountCount += 1
       rememberSpawnBaseline()
+      writeMountState({ phase: 'preflight-ok', serverVersion: preflight.version, command: launch.command })
       try {
         const fiber = ctx.inject(['tools'], (toolsCtx) => {
           try {
@@ -330,8 +351,10 @@ export function apply(ctx: Context, config?: MatlabMcpConfig): void {
               return
             }
             toolsCtx.plugin(mcpClient, clientConfigFor(fresh))
+            writeMountState({ phase: 'mounted', serverName: fresh.serverName })
           } catch (error) {
             mountError = error instanceof Error ? error.message : String(error)
+            writeMountState({ phase: 'mount-threw' })
           }
         })
         disposeClient = async () => { await fiber.dispose() }
@@ -340,6 +363,7 @@ export function apply(ctx: Context, config?: MatlabMcpConfig): void {
       }
     }).catch((error: unknown) => {
       mountError = error instanceof Error ? error.message : String(error)
+      writeMountState({ phase: 'chain-failed' })
     })
   }
 

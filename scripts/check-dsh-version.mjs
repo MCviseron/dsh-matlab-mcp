@@ -118,7 +118,8 @@ function satisfiesCaret(range, version) {
 function candidateAppDirs() {
   const dirs = []
   if (appDir !== '') dirs.push(appDir)
-  dirs.push(resolve(dirname(process.execPath), '..', '..'))
+  // <app>/resources/runtime/bin/node → three levels up is <app>.
+  dirs.push(resolve(dirname(process.execPath), '..', '..', '..'))
   dirs.push('D:/DeepSeek Harness', 'C:/Program Files/DeepSeek Harness', join(homedir(), 'AppData', 'Local', 'Programs', 'DeepSeek Harness'))
   return dirs
 }
@@ -139,8 +140,11 @@ async function installedVersion() {
   }
   // A recovered/migrated install can leave only `dependencies/` behind instead of
   // runtime.json (observed 2026-12-04), so fall back to the manifests it ships.
-  // 0.2.2 ships the metadata with the install instead of ~/.dsh/dsh-runtimes.
-  if (best === undefined) {
+  // 0.2.2+ ships the metadata with the install instead of ~/.dsh/dsh-runtimes.
+  // Probe it unconditionally: ~/.dsh can still hold a stale copy from an older
+  // release (seen 2026-12-14: 0.2.2-rc.5 there while the app ran 0.3.0-rc.1),
+  // and `consider` keeps the highest semver, so the live install wins.
+  {
     const { readdir: readdirApp } = await import('node:fs/promises')
     for (const dir of candidateAppDirs()) {
       let channels = []

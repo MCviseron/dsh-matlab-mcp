@@ -7,6 +7,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.12] - 2026-12-14
+
+### 修复
+
+- **检查器把已安装版本读成旧值**：`~/.dsh/dsh-runtimes/*/runtime.json` 在 0.3.0 升级后仍残留 `0.2.2-rc.5`，而「应用内元数据」（`<app>/resources/runtime/*/runtime.json`）的探测被 `best === undefined` 挡住，于是升级到 `0.3.0-rc.1` 后仍报「已安装 0.2.2-rc.5」。现在**无条件**探测应用内元数据并按 semver 取最高值；同时修正从 `process.execPath` 推导应用根目录少一层 `..` 的错误。
+
+### 说明（插件在 0.3.0 上不加载的根因）
+
+- DSH 0.3.0 升级后插件完全消失（无 `mcp__matlab__*`、无 MathWorks 技能、`plugin_manager` 300 条里没有该条目）。根因不在代码：profile 的 `node_modules/dsh-matlab-mcp` 当时指向 **`~/.dsh/matlab-mcp-plugin` 的 v0.9.8 旧副本**，其 peer 范围只到 `^0.2.2-rc.3`，不满足 `0.3.0-rc.1`，0.3.0 于是不再加载该条目。
+- 已把该链接改指仓库（当前 `0.9.11`，peer 含 `|| ^0.3.0-rc.1`），**需重启 DSH 生效**。
+
+### 新增
+
+- **挂载自诊断文件**：0.3.0 的网页路由需要 GUI 令牌（`/status` 返回 401），挂载失败时看不到原因。现在每次挂载尝试都会把 `{ at, pid, phase, mountSkip, mountError, command, serverVersion }` 写到 `<cache>/mount-state.json`（`~/.dsh/matlab-mcp/mount-state.json`），阶段覆盖 `skip` / `preflight-failed` / `preflight-ok` / `mounted` / `mount-threw` / `chain-failed`。
+
 ## [0.9.11] - 2026-12-13
 
 ### 变更
@@ -344,7 +359,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - 本仓库不携带任何 MathWorks 制品；二进制、`.mltbx` 与技能文本均在安装时从 MathWorks 官方 GitHub 下载且不修改。
 - **profile 联接**：DSH 通过 profile 的 `node_modules` 解析插件包。pnpm 对 `link:D:/...`（与 profile 不同盘符）会生成无效联接，导致重启后所有本地插件都不加载。请使用 `link:C:/Users/<user>/.dsh/<name>-plugin` 形态（该路径做 `mklink /J` 指向仓库），或在 `pnpm install` 后用 `mklink /J` 修复 `node_modules/<name>`。
 
-[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.11...HEAD
+[Unreleased]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.12...HEAD
+[0.9.12]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.11...v0.9.12
 [0.9.11]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.10...v0.9.11
 [0.9.10]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/MCviseron/dsh-matlab-mcp/compare/v0.9.8...v0.9.9

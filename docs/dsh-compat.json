@@ -1,7 +1,7 @@
 {
   "note": "本插件依赖的 DSH 宿主入口文件指纹。scripts/check-dsh-version.mjs 用它判断「我们调用的代码是否变化」。",
-  "verifiedOn": "0.3.0-rc.1",
-  "verifiedAt": "2026-12-13",
+  "verifiedOn": "0.3.0-rc.4",
+  "verifiedAt": "2026-12-20",
   "verifiedAgainst": [
     "0.2.0-rc.2",
     "0.2.1-rc.2",
@@ -11,7 +11,8 @@
     "0.2.2-rc.3（mcp-client 仅新增可选 startupTimeoutMs/closeTimeoutMs/expandTemplates 与传输诊断重构；ui-slots 新增 hoc 槽类型；三个客户端包改为压缩构建但 inject/register/bind/renderSlot 接缝全在）",
     "0.2.2-rc.5（8 个入口与 rc.3 逐字节相同，检查器逐包比对确认）",
     "0.2.2-rc.5 真机复验（0.2.2 安装布局：版本元数据在 <app>/resources/runtime/<ch>/runtime.json）",
-    "0.3.0-rc.1（0.3.0 首个 rc：mcp-client 仅新增 OAuth/工具加载等可选字段；ui-slots 真实 API 移到 ./client 子路径（基线条目随之改指 lib/client.js）；store 内联 shallowEqual；settings 用 Context.root；skill provider 契约不变；locale/renderer 压缩构建但接缝在）"
+    "0.3.0-rc.1（0.3.0 首个 rc：mcp-client 仅新增 OAuth/工具加载等可选字段；ui-slots 真实 API 移到 ./client 子路径（基线条目随之改指 lib/client.js）；store 内联 shallowEqual；settings 用 Context.root；skill provider 契约不变；locale/renderer 压缩构建但接缝在）",
+    "0.3.0-rc.4（8 个入口与 rc.1 逐字节相同，检查器逐包比对确认）"
   ],
   "contract": {
     "dsh-mcp-client": {

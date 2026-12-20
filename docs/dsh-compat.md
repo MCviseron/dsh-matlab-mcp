@@ -186,6 +186,14 @@ peer 无需追加：`^0.2.2-rc.3` 与 rc.5 属同一 tuple（0.2.2），预发�
 - 14 个 `mcp__matlab__*` 工具；技能 **36/36**
 - `sum(1:10) = 55`；MathWorks `2025b` / Simulink `25.2`；一阶惯性终值 `0.9932620528921874`（误差 `1.09e-10`）
 
+### 0.3.0-rc.1 → 0.3.0-rc.4（2026-12-20）
+
+8 个入口**全部逐字节相同**，只推进 `verifiedOn`/`verifiedAt`；peer `^0.3.0-rc.1 || ^0.2.2-rc.3 …` 已覆盖（检查器 exit 0）。
+
+真机验收（已装 `0.3.0-rc.1`）：`include:matlab-mcp phase=active`、`mount-state.json` `phase=mounted` / `mountError=null` / `mountSkip=null`；14 个 `mcp__matlab__*`；技能 **36/36**；`sum(1:10)=55`；Simulink 一阶惯性 `0.9932620528921874`（误差 `1.09e-10`）。
+
+另：`0.9.13` 已在 npm 上且 `dist-tags.latest = 0.9.13`（`0.9.12` 也已入库），`docs/release-pending.md` 已删除。
+
 ## 6. 真机验收清单（升级 DSH 后）
 
 - [ ] 启动日志无 `failed to import` / `failed to activate`

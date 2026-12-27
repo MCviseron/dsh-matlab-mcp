@@ -7,6 +7,23 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.15] - 2026-12-28
+
+### 变更
+
+- **兼容性基线推进到 DSH `0.4.0-rc.1`**（4 个入口变化，逐项复核无需改功能代码）：
+  - `dsh-mcp-client/lib/index.js`：仅文档注释重排与 @see 链接更新；`Config` 与我们传入的 `serverName/command/args/cwd/env/toolCallTimeoutMs` 六个字段及 `publicToolName` / 导出面全部保留。
+  - `dsh-client-locale/lib/client.js`：仅俄语字典文案微调；`register` / `bind` / `addLanguage` / `inject` / `apply` 调用计数不变。
+  - `dsh-client-ui-settings/lib/client.js`：`ensure(options?)` 新增可选 `{ refresh }` 分支（无参调用行为不变）；`register` / `inject` / `apply` 不变。
+  - `dsh-skill/lib/index.js`：仅 JSDoc 增加 `hostIsOnlyMachine` 说明，`registerProvider` 契约不变。
+- 重算 `docs/dsh-compat.json` 的 8 个入口 sha256 基线（`verifiedOn = 0.4.0-rc.1`）；`peerDependencies` 的 4 个 `@deepseek-ai/dsh-client-*` 追加 `|| ^0.4.0-rc.1`。
+- 新增 `AGENT.md`（固定九步工作流程 + 发布纪律 + §3.1 一键安装形态），并把周检自动化任务绑定到当前维护会话。
+
+### 验收
+
+- `pnpm check` 全绿（typecheck + 7 套测试 + build）；`node scripts/check-dsh-version.mjs --json` 后续码 0（compatible，installed `0.3.0-rc.4` / feed `0.4.0-rc.1`）。
+- 本机为标准一键安装（`~/.dsh/profiles/desktop/.dsh/qq-bridge/install.json` 存在）；运行在已装 DSH `0.3.0-rc.4`，`mount-state.json` 为 `phase=mounted / mountError=null`。0.4.0-rc.1 真机验收待桌面升级后执行。
+
 ## [0.9.14] - 2026-12-20
 
 ### 变更

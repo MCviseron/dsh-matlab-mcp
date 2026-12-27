@@ -194,6 +194,21 @@ peer 无需追加：`^0.2.2-rc.3` 与 rc.5 属同一 tuple（0.2.2），预发�
 
 另：`0.9.13` 已在 npm 上且 `dist-tags.latest = 0.9.13`（`0.9.12` 也已入库），`docs/release-pending.md` 已删除。
 
+### 0.3.0-rc.4 → 0.4.0-rc.1（2026-12-28 复核）
+
+8 个入口里 **4 个变化**，逐项复核结论均为「与调用点无关，无需改功能代码」：
+
+| 入口 | 变化 | 判断依据 |
+|---|---|---|
+| `dsh-mcp-client/lib/index.js` | `118497 → 117096 B`（2148 行区块注释重排，仅新增 8 行 @see 链接、删 31 行旧文档注释） | 逐行集合差只有注释行；`Config` 与我们传入的 `serverName/command/args/cwd/env/toolCallTimeoutMs` 六字段、`publicToolName`、`OAuthSchema`、`McpOAuthAuthorization` 全部保留，计数不变 |
+| `dsh-client-locale/lib/client.js` | `50724 → 50716 B`，仅俄语字典文案微调 | `register`×8、`bind`×2、`addLanguage`×2、`inject`、`apply` 计数与签名不变；我们的 `ctx.locale.register(NS,{zh,en})` / `bind(NS)` 不受影响 |
+| `dsh-client-ui-settings/lib/client.js` | `37025 → 37071 B`：单处 `ensure(options)` 新增 `if (options?.refresh) return this.load()` | 纯新增可选参数，无参调用行为不变；我们只用 `configure({ auto: false })` 与设置卡片路由 |
+| `dsh-skill/lib/index.js` | `25389 → 25602 B`，仅 JSDoc 增加 `hostIsOnlyMachine` 选项说明 | `registerProvider`×2、`register`×13 不变；provider `{name,list,get}` 契约不变 |
+
+其余 4 个入口（`dsh-client-ui-slots`、`dsh-client-store`、`dsh-settings`、`dsh-client-ui-renderer`）逐字节相同。
+
+基线 sha256 全部重算并推进到 `0.4.0-rc.1`，4 个 `@deepseek-ai/dsh-client-*` peer 追加 `|| ^0.4.0-rc.1`。检查器在已装 `0.3.0-rc.4` / feed `0.4.0-rc.1` 下由 exit 3 转为 exit 0；0.4.0-rc.1 真机验收待桌面升级后按 §6 清单执行。
+
 ## 6. 真机验收清单（升级 DSH 后）
 
 - [ ] 启动日志无 `failed to import` / `failed to activate`

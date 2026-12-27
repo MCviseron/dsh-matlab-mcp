@@ -1,7 +1,7 @@
 {
   "note": "本插件依赖的 DSH 宿主入口文件指纹。scripts/check-dsh-version.mjs 用它判断「我们调用的代码是否变化」。",
-  "verifiedOn": "0.3.0-rc.4",
-  "verifiedAt": "2026-12-20",
+  "verifiedOn": "0.4.0-rc.1",
+  "verifiedAt": "2026-12-28",
   "verifiedAgainst": [
     "0.2.0-rc.2",
     "0.2.1-rc.2",
@@ -12,13 +12,14 @@
     "0.2.2-rc.5（8 个入口与 rc.3 逐字节相同，检查器逐包比对确认）",
     "0.2.2-rc.5 真机复验（0.2.2 安装布局：版本元数据在 <app>/resources/runtime/<ch>/runtime.json）",
     "0.3.0-rc.1（0.3.0 首个 rc：mcp-client 仅新增 OAuth/工具加载等可选字段；ui-slots 真实 API 移到 ./client 子路径（基线条目随之改指 lib/client.js）；store 内联 shallowEqual；settings 用 Context.root；skill provider 契约不变；locale/renderer 压缩构建但接缝在）",
-    "0.3.0-rc.4（8 个入口与 rc.1 逐字节相同，检查器逐包比对确认）"
+    "0.3.0-rc.4（8 个入口与 rc.1 逐字节相同，检查器逐包比对确认）",
+    "0.4.0-rc.1（4 个入口变化：mcp-client 仅文档/注释重排；locale 仅俄语字典文案；ui-settings 新增 ensure({refresh}) 可选参数；skill 仅 JSDoc hostIsOnlyMachine 说明；调用面全在，无需改功能代码）"
   ],
   "contract": {
     "dsh-mcp-client": {
       "file": "lib/index.js",
-      "sha256": "2b75e7f32dd32674cc634eaadd62d51a2686c38eafc5cf9504089472cb39cd5b",
-      "bytes": 118497,
+      "sha256": "2d5f9989ee9951c0263a168d644be1c91d0e2e5d8e7e9088819e432ee2004964",
+      "bytes": 117096,
       "purpose": "MCP 服务器挂载器（我们 inline 的就是它）"
     },
     "dsh-client-ui-slots": {
@@ -29,14 +30,14 @@
     },
     "dsh-client-locale": {
       "file": "lib/client.js",
-      "sha256": "d75525feed9788a0e57ce1b9bafb93215cea6164ce251e3a698c038866856df1",
-      "bytes": 50724,
+      "sha256": "f0d65a24e8a3e088ce9a18cb5d5ba90277e9bda85b27086ea677d7d6c99110ff",
+      "bytes": 50716,
       "purpose": "locale register/bind（所有文案）"
     },
     "dsh-client-ui-settings": {
       "file": "lib/client.js",
-      "sha256": "ebf76f56c79225a3bf484345305ee042f89ed13edd73cc76f8b16766628a17e6",
-      "bytes": 37025,
+      "sha256": "2fd0248b91df73239f2d094330f7e401860e4095556069917181da1ff8218611",
+      "bytes": 37071,
       "purpose": "设置页面板（设置卡片）"
     },
     "dsh-client-store": {
@@ -47,8 +48,8 @@
     },
     "dsh-skill": {
       "file": "lib/index.js",
-      "sha256": "a7dc8c31224ab381044c06d3d8e151e982ad64fff86cc38b5eb3d0d47b4e4313",
-      "bytes": 25389,
+      "sha256": "8b226e8a59c71eb9f56e1e5a035e040cd79152022992ca13841dd1e5487108e0",
+      "bytes": 25602,
       "purpose": "registerProvider（32 个技能）"
     },
     "dsh-settings": {

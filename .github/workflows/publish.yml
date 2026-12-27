@@ -138,8 +138,10 @@ jobs:
             const start = text.search(new RegExp('^## \\[' + esc + '\\]', 'm'));
             if (start < 0) { console.error('CHANGELOG section not found for ' + v); process.exit(1); }
             const rest = text.slice(start);
-            const next = rest.search(/^## \[|\[Unreleased\]:/m);
-            const body = (next < 0 ? rest : rest.slice(0, next)).trim();
+            const headerLen = ('## [' + v + ']').length;
+            const next = rest.slice(headerLen).search(/^## \[|\[Unreleased\]:/m);
+            const end = next < 0 ? rest.length : headerLen + next;
+            const body = rest.slice(0, end).trim();
             if (!body) { console.error('empty CHANGELOG section for ' + v); process.exit(1); }
             fs.writeFileSync('/tmp/release-body.md', body + '\n');
           " "$version"
